@@ -44,7 +44,6 @@ pub const Sprite = enum {
     exp_15,
     exp_16,
     exp_17,
-    TitleScreen,
     SolidCircle,
 };
 
@@ -89,7 +88,6 @@ pub const rects = [_][4]f32{
     .{ 1857, 0, 48, 62 },
     .{ 1907, 0, 38, 14 },
     .{ 1947, 0, 5, 4 },
-    .{ 0, 362, 933, 604 },
     .{ 935, 362, 500, 500 },
 };
 

@@ -5,6 +5,16 @@ const Game = sim.Game;
 const Phase = sim.Phase;
 const Input = sim.Input;
 
+test "startup opens the game title and one confirmation starts playing" {
+    var g = Game.init(123);
+
+    try std.testing.expectEqual(Phase.title, g.phase);
+
+    g.accept();
+
+    try std.testing.expectEqual(Phase.playing, g.phase);
+}
+
 test "starting inventory and bounded movement follow recovered constants" {
     var g = Game.init(123);
     g.start();

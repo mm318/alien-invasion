@@ -11,8 +11,11 @@ test "weapon, shield and debris rendering follow recovered draw rules" {
 
     if (!c.SDL_CreateDirectory("zig-out/test-artifacts")) return error.SdlError;
 
-    const surface = c.SDL_CreateSurface(960, 600, c.SDL_PIXELFORMAT_RGBA32) orelse
-        return error.SdlError;
+    const surface = c.SDL_CreateSurface(
+        sim.width * 2,
+        sim.height * 2,
+        c.SDL_PIXELFORMAT_RGBA32,
+    ) orelse return error.SdlError;
     defer c.SDL_DestroySurface(surface);
 
     const renderer = c.SDL_CreateSoftwareRenderer(surface) orelse return error.SdlError;
@@ -20,8 +23,8 @@ test "weapon, shield and debris rendering follow recovered draw rules" {
 
     if (!c.SDL_SetRenderLogicalPresentation(
         renderer,
-        576,
-        360,
+        sim.width,
+        sim.height,
         c.SDL_LOGICAL_PRESENTATION_LETTERBOX,
     )) return error.SdlError;
 
@@ -29,6 +32,15 @@ test "weapon, shield and debris rendering follow recovered draw rules" {
     defer presentation.deinit();
 
     var game = sim.Game.init(123);
+    presentation.renderAt(&game, 0);
+    if (!c.SDL_RenderPresent(renderer)) return error.SdlError;
+    try expectBorder(surface);
+
+    game.phase = .controls;
+    presentation.renderAt(&game, 0);
+    if (!c.SDL_RenderPresent(renderer)) return error.SdlError;
+    try expectBorder(surface);
+
     game.phase = .paused;
     game.invincible = 0;
     game.shielding = true;
@@ -89,27 +101,27 @@ test "weapon, shield and debris rendering follow recovered draw rules" {
     game.aliens[0] = .{ .x = 70, .y = 80, .explosion = 25 };
     game.enemy_particles = @splat(.{ .x = -1000, .y = -1000 });
     game.enemy_particles[0] = .{ .x = 50, .y = 180 };
-    game.enemy_particles[1] = .{ .x = -30, .y = 180 };
+    game.enemy_particles[1] = .{ .x = -3, .y = 180 };
     game.player_x = 260;
     game.player_particles = @splat(.{ .x = -1000, .y = -1000 });
     game.player_particles[0] = .{ .x = 300, .y = 180 };
-    game.player_particles[1] = .{ .x = 430, .y = 180 };
+    game.player_particles[1] = .{ .x = 403, .y = 180 };
     game.bullets[0] = .{ .x = 210, .y = 180, .active = true };
     for ([_]u32{ 50, 40, 30, 20, 10 }, [_]u32{ 255, 204, 153, 102, 51 }) |remaining, shade| {
         game.dying = remaining;
         presentation.renderAt(&game, 0);
         if (!c.SDL_RenderPresent(renderer)) return error.SdlError;
         try expectRegion(surface, 50, 180, 51, 181, 0xc96800);
-        try expectColor(surface, -30, 180, 0xc96800); // enemy debris crosses left border
-        // Player debris crosses right border.
-        try expectGray(surface, 430, 180, @divTrunc(shade * shade, 255));
+        try expectColor(surface, -3, 180, 0xc96800); // enemy debris crosses playfield edge
+        // Player debris crosses the playfield's right edge inside the cropped window.
+        try expectGray(surface, 403, 180, @divTrunc(shade * shade, 255));
         try expectColor(surface, 48, 178, 0); // enemy fragment is a tiny diagonal, not a square
         try expectGray(surface, 300, 180, @divTrunc(shade * shade, 255));
         try expectColor(surface, 297, 177, 0); // player's fragment is round, diameter five
         try expectColor(surface, 210, 180, 0x00ff00); // alpha/color restored after debris
     }
 
-    // Capture both effects after sixteen updates, including debris beyond the border.
+    // Capture both effects after sixteen updates, cropped to the window border.
     game = sim.Game.init(17);
     game.start();
     game.entry = 0;
@@ -136,11 +148,19 @@ test "weapon, shield and debris rendering follow recovered draw rules" {
 }
 
 fn pixel(surface: *c.SDL_Surface, x: f32, y: f32) u32 {
-    const px: usize = @intFromFloat((88 + x) * (5.0 / 3.0));
-    const py: usize = @intFromFloat((5 + y) * (5.0 / 3.0));
+    const px: usize = @intFromFloat((5 + x) * 2);
+    const py: usize = @intFromFloat((5 + y) * 2);
     const bytes: [*]const u8 = @ptrCast(surface.pixels.?);
     const offset = py * @as(usize, @intCast(surface.pitch)) + px * 4;
     return (@as(u32, bytes[offset]) << 16) | (@as(u32, bytes[offset + 1]) << 8) | bytes[offset + 2];
+}
+
+fn expectBorder(surface: *c.SDL_Surface) !void {
+    // The outer border reaches every canvas edge, with no baked-in side bars.
+    try std.testing.expect(pixel(surface, -5, 175) != 0);
+    try std.testing.expect(pixel(surface, 404, 175) != 0);
+    try std.testing.expect(pixel(surface, 200, -5) != 0);
+    try std.testing.expect(pixel(surface, 200, 354) != 0);
 }
 
 fn expectColor(surface: *c.SDL_Surface, x: f32, y: f32, color: u32) !void {

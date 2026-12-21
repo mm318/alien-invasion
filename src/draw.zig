@@ -4,9 +4,9 @@ const data = @import("data");
 const sim = @import("game");
 
 // The original 400x350 drawing surface sits five pixels inside its border.
-const origin: f32 = 88;
+const origin: f32 = 5;
 const origin_y: f32 = 5;
-const playfield_clip: c.SDL_Rect = .{ .x = 88, .y = 5, .w = 400, .h = 350 };
+const playfield_clip: c.SDL_Rect = .{ .x = 5, .y = 5, .w = 400, .h = 350 };
 pub const Renderer = struct {
     renderer: *c.SDL_Renderer,
     atlas: *c.SDL_Texture,
@@ -215,17 +215,13 @@ pub const Renderer = struct {
         d.color(0);
         _ = c.SDL_RenderClear(d.renderer);
 
+        d.sprite(.GameBorder, -5, -5, sim.width, sim.height);
+
         if (g.phase == .controls) {
-            const s = data.rects[@backingInt(data.Sprite.TitleScreen)];
-            const src: c.SDL_FRect = .{ .x = s[0], .y = s[1], .w = s[2], .h = s[3] };
-            const dst: c.SDL_FRect = .{ .x = 0, .y = 0, .w = 576, .h = 360 };
-            _ = c.SDL_RenderTexture(d.renderer, d.atlas, &src, &dst);
-            d.rect(-88, 341, 576, 14, 0x080808);
-            d.center("PRESS ANY KEY TO CONTINUE", 346, 10, 0xffffff);
+            d.controls();
             return;
         }
 
-        d.sprite(.GameBorder, -5, -5, 410, 360);
         _ = c.SDL_SetRenderClipRect(d.renderer, &playfield_clip);
         for (g.stars) |s| d.rect(
             f(s.x),
@@ -240,10 +236,6 @@ pub const Renderer = struct {
             d.center("Alien Invasion", 155, 20, 0xff0000);
             d.center("by", 175, 12, 0xff0000);
             d.center("Ben Librojo", 195, 12, 0xff0000);
-            if (g.tick % 60 > 30) {
-                d.center("Press Any Key", 258, 20, 0xff0000);
-                d.center("To Start", 277, 20, 0xff0000);
-            }
         } else {
             for (g.aliens) |a| {
                 if (a.dead) continue;
@@ -339,8 +331,6 @@ pub const Renderer = struct {
                 var buf: [80]u8 = undefined;
                 const s = std.fmt.bufPrint(&buf, "Score : {d}", .{g.score}) catch "";
                 d.center(s, 181, 12, 0xffffff);
-                if (g.game_over_delay == 0 and g.tick % 40 < 25)
-                    d.center("Press Any Key To Start", 212, 12, 0xff0000);
             }
 
             d.hud(g, flash_phase);
@@ -350,6 +340,31 @@ pub const Renderer = struct {
         d.number("Score : ", g.score, 2, 347, 12, 0xffffff);
         if (!g.sound_on) d.text("Sound Off", 329, 15, 12, 0xff0000);
         _ = c.SDL_SetRenderClipRect(d.renderer, null);
+    }
+
+    fn controls(d: *Renderer) void {
+        d.center("Controls", 30, 20, 0xff0000);
+
+        const bindings = [_][2][]const u8{
+            .{ "Move", "Left / Right or J / L" },
+            .{ "Blaster", "Space" },
+            .{ "Missile", "W" },
+            .{ "Cluster bomb", "D; press again to detonate" },
+            .{ "Laser", "A" },
+            .{ "Shield", "Hold Up / I" },
+            .{ "Teleport", "Down / K" },
+            .{ "Pause / resume", "P / Escape" },
+            .{ "Sound", "S" },
+            .{ "Fullscreen", "F11" },
+        };
+        for (bindings, 0..) |binding, i| {
+            const y = 65 + f(i) * 22;
+            d.text(binding[0], 20, y, 12, 0xffffff);
+            d.text(binding[1], 140, y, 12, 0xffffff);
+        }
+
+        d.center("Gamepad: stick / D-pad, A / B / X / Y", 300, 11, 0xffffff);
+        d.center("Press any key to return", 330, 12, 0xffffff);
     }
 
     fn filledCircle(d: *Renderer, x: f32, y: f32, diameter: f32, rgb: u32) void {

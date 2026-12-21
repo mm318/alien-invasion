@@ -51,15 +51,17 @@ fn sdlAppInit(state: *?*anyopaque, _: [][*:0]u8) !c.SDL_AppResult {
 
     a.window = c.SDL_CreateWindow(
         "Alien Invasion Resurrected",
-        960,
-        600,
+        sim.width * 2,
+        sim.height * 2,
         c.SDL_WINDOW_RESIZABLE,
     ) orelse return error.SdlError;
+    const aspect: f32 = @as(f32, sim.width) / @as(f32, sim.height);
+    _ = c.SDL_SetWindowAspectRatio(a.window, aspect, aspect);
     a.renderer = c.SDL_CreateRenderer(a.window, null) orelse return error.SdlError;
     if (!c.SDL_SetRenderLogicalPresentation(
         a.renderer,
-        576,
-        360,
+        sim.width,
+        sim.height,
         c.SDL_LOGICAL_PRESENTATION_LETTERBOX,
     )) return error.SdlError;
     _ = c.SDL_SetRenderVSync(a.renderer, 1);

@@ -99,7 +99,7 @@ pub const Pickup = enum {
 };
 
 pub const Game = struct {
-    phase: Phase = .controls,
+    phase: Phase = .title,
     tick: u64 = 0,
     random: u32 = 1,
 
