@@ -1,0 +1,33 @@
+// © 2024 Carl Åstholm
+// SPDX-License-Identifier: MIT
+
+.{
+    .name = .alien_invasion,
+    .version = "0.1.0",
+    .fingerprint = 0xb97a5a59cde35b8d,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{
+        .sdl = .{
+            .url = "git+https://github.com/mm318/SDL-zig.git?ref=release-3.4.x#90c9a9dcfa4fb086d5d0f671dfc71d9bf2650352",
+            .hash = "sdl-0.6.2+3.4.22-SDL--knSqQHM1d7ZCdXNMmiDwu60a6WPrVQsdOg7CStx",
+        },
+        .emsdk = .{
+            .url = "git+https://github.com/emscripten-core/emsdk?ref=7.0.5#5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd",
+            .hash = "N-V-__8AACZ2CgDELfwqMdsmNQiAWpc8UdCvPgpEyiAdiPGf",
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "assets",
+        "doc",
+        "tools",
+        "THIRD_PARTY_NOTICES.md",
+        "web_assets",
+        "README.md",
+        "package.json",
+        "package-lock.json",
+        "requirements-assets.txt",
+    },
+}
