@@ -9,11 +9,13 @@ const emsdk_version = "7.0.5";
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+
     const game_mod = b.createModule(.{
         .root_source_file = b.path("src/game.zig"),
         .target = target,
         .optimize = optimize,
     });
+
     const emsdk = b.dependency("emsdk", .{});
 
     const install_sdk = sdkCommand(b, emsdk);
@@ -82,7 +84,12 @@ pub fn build(b: *std.Build) void {
     test_mod.addImport("draw", draw_mod);
     test_mod.addImport("c", c_mod);
     test_mod.linkLibrary(sdl_lib);
-    const tests = b.addTest(.{ .root_module = test_mod, .use_llvm = true, .use_lld = true });
+
+    const tests = b.addTest(.{
+        .root_module = test_mod,
+        .use_llvm = true,
+        .use_lld = true,
+    });
     const run_tests = b.addRunArtifact(tests);
     run_tests.setCwd(b.path("."));
     b.step("test", "Run simulation and rendering regression tests").dependOn(&run_tests.step);
@@ -97,7 +104,13 @@ pub fn build(b: *std.Build) void {
     run.dependOn(&run_app.step);
 }
 
-fn buildWeb(b: *std.Build, emsdk: *std.Build.Dependency, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, game_mod: *std.Build.Module) void {
+fn buildWeb(
+    b: *std.Build,
+    emsdk: *std.Build.Dependency,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+    game_mod: *std.Build.Module,
+) void {
     const system_include_path = b.option(
         std.Build.LazyPath,
         "system_include_path",

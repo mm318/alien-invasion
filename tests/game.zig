@@ -1,5 +1,6 @@
 const std = @import("std");
 const sim = @import("game");
+
 const Game = sim.Game;
 const Phase = sim.Phase;
 const Input = sim.Input;
@@ -7,12 +8,17 @@ const Input = sim.Input;
 test "starting inventory and bounded movement follow recovered constants" {
     var g = Game.init(123);
     g.start();
+
     try std.testing.expectEqual(@as(i32, 3), g.lives);
     try std.testing.expectEqual(@as(u32, 5), g.laser_ammo);
+
     for (0..200) |_| g.step(.{ .left = true, .shield = true });
+
     try std.testing.expect(g.player_x >= 0 and g.player_x <= 9);
     try std.testing.expectEqual(@as(i32, 0), g.shield);
+
     for (0..100) |_| g.step(.{ .right = true });
+
     try std.testing.expect(g.player_x <= 359);
 }
 
@@ -22,10 +28,13 @@ test "pause freezes simulation and resumes" {
     g.pause();
     const tick = g.tick;
     g.step(.{ .blaster = true });
+
     try std.testing.expectEqual(tick, g.tick);
     try std.testing.expect(!g.bullets[0].active);
+
     g.pause();
     g.step(.{ .blaster = true });
+
     try std.testing.expect(g.bullets[0].active);
 }
 
@@ -33,13 +42,19 @@ test "shield blocks weapons and teleport crosses the playfield" {
     var g = Game.init(42);
     g.start();
     g.step(.{ .shield = true, .blaster = true, .missile = true, .laser = true });
-    try std.testing.expect(!g.bullets[0].active and !g.missile.shot.active and !g.laser.shot.active);
+
+    try std.testing.expect(
+        !g.bullets[0].active and !g.missile.shot.active and !g.laser.shot.active,
+    );
     g.step(.{ .teleport = true });
     for (0..4) |_| g.step(.{});
+
     try std.testing.expectEqual(@as(i32, 359), g.player_x);
+
     for (0..5) |_| g.step(.{});
     g.step(.{ .teleport = true });
     for (0..4) |_| g.step(.{});
+
     try std.testing.expectEqual(@as(i32, 1), g.player_x);
 }
 
@@ -48,10 +63,13 @@ test "cluster requires release before manual detonation and ammo is consumed onc
     g.start();
     g.step(.{ .cluster = true });
     g.step(.{ .cluster = true });
+
     try std.testing.expect(!g.cluster.detonating);
     try std.testing.expectEqual(@as(u32, 4), g.cluster_ammo);
+
     g.step(.{});
     g.step(.{ .cluster = true });
+
     try std.testing.expect(g.cluster.detonating);
 }
 
@@ -61,14 +79,19 @@ test "scoring is awarded once, five deaths advance wave, upgrades reset on ship 
     g.explodeAlien(0);
     const score = g.score;
     g.explodeAlien(0);
+
     try std.testing.expectEqual(score, g.score);
+
     for (1..5) |i| g.explodeAlien(i);
     for (0..25) |_| g.step(.{});
+
     try std.testing.expectEqual(@as(u32, 1), g.level);
+
     g.collect(.spread);
     g.collect(.laser_upgrade);
     g.killPlayer();
     for (0..50) |_| g.step(.{});
+
     try std.testing.expectEqual(@as(i32, 2), g.lives);
     try std.testing.expect(!g.triple and !g.spread);
     try std.testing.expectEqual(@as(i32, 40), g.laser.length);
@@ -83,12 +106,17 @@ test "four lost ships reach game over and restarting retains high score" {
         g.killPlayer();
         for (0..50) |_| g.step(.{});
     }
+
     try std.testing.expectEqual(Phase.game_over, g.phase);
     try std.testing.expectEqual(@as(i32, -1), g.lives);
+
     g.accept();
+
     try std.testing.expectEqual(Phase.game_over, g.phase);
+
     for (0..100) |_| g.step(.{});
     g.accept();
+
     try std.testing.expectEqual(Phase.playing, g.phase);
     try std.testing.expectEqual(hi, g.highscore);
     try std.testing.expectEqual(@as(u32, 0), g.score);
@@ -100,13 +128,23 @@ test "deterministic sustained simulation keeps inventory and coordinates valid" 
     a.start();
     b.start();
     for (0..30_000) |i| {
-        const in: Input = .{ .left = i % 120 < 60, .right = i % 120 >= 60, .blaster = true, .laser = i % 100 < 20, .missile = i % 160 < 30, .cluster = i % 40 < 5, .teleport = i % 140 == 0, .shield = i % 200 > 180 };
+        const in: Input = .{
+            .left = i % 120 < 60,
+            .right = i % 120 >= 60,
+            .blaster = true,
+            .laser = i % 100 < 20,
+            .missile = i % 160 < 30,
+            .cluster = i % 40 < 5,
+            .teleport = i % 140 == 0,
+            .shield = i % 200 > 180,
+        };
         a.step(in);
         b.step(in);
         if (a.phase == .game_over) {
             a.accept();
             b.accept();
         }
+
         try std.testing.expectEqual(a.score, b.score);
         try std.testing.expectEqual(a.player_x, b.player_x);
         try std.testing.expect(a.player_x >= 0 and a.player_x <= 359);
@@ -130,7 +168,9 @@ test "enemy and player debris use independent twenty-fragment banks and original
     }
     g.player_x = 200;
     g.killPlayer();
+
     try std.testing.expectEqualDeep(enemy_before, g.enemy_particles);
+
     const player_before = g.player_particles;
     for (player_before) |p| {
         try std.testing.expectEqual(@as(i32, 220), p.x);
@@ -141,7 +181,9 @@ test "enemy and player debris use independent twenty-fragment banks and original
     g.aliens[1].x = 130;
     g.aliens[1].y = 90;
     g.explodeAlien(1);
+
     try std.testing.expectEqualDeep(player_before, g.player_particles);
+
     for (g.enemy_particles) |p| {
         try std.testing.expectEqual(@as(i32, 150), p.x);
         try std.testing.expectEqual(@as(i32, 110), p.y);
@@ -159,21 +201,28 @@ test "debris motion follows its owner and respects pause and explosion lifetimes
     g.dying = 50;
     g.step(.{});
     // The shipped game updates its shared enemy bank once for each exploding alien.
+
     try std.testing.expectEqual(@as(i32, 104), g.enemy_particles[0].x);
     try std.testing.expectEqual(@as(i32, 94), g.enemy_particles[0].y);
     try std.testing.expectEqual(@as(i32, 199), g.player_particles[0].x);
     try std.testing.expectEqual(@as(i32, 298), g.player_particles[0].y);
     try std.testing.expectEqual(@as(u32, 24), g.aliens[0].explosion);
     try std.testing.expectEqual(@as(u32, 49), g.dying);
+
     g.pause();
     const snapshot = g;
     g.step(.{});
+
     try std.testing.expectEqualDeep(snapshot, g);
+
     g.pause();
     for (0..23) |_| g.step(.{});
+
     try std.testing.expectEqual(@as(u32, 1), g.aliens[0].explosion);
     try std.testing.expectEqual(@as(u32, 26), g.dying);
+
     g.step(.{});
+
     try std.testing.expectEqual(@as(u32, 0), g.aliens[0].explosion);
     try std.testing.expectEqual(@as(u32, 25), g.dying);
 }

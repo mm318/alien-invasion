@@ -4,8 +4,25 @@ const std = @import("std");
 pub const width = 410;
 pub const height = 360;
 pub const tick_rate = 26;
-pub const Phase = enum { controls, title, playing, paused, game_over };
-pub const Sound = enum { explosion, pickup, fire, blaster, missile, cluster, laser };
+
+pub const Phase = enum {
+    controls,
+    title,
+    playing,
+    paused,
+    game_over,
+};
+
+pub const Sound = enum {
+    explosion,
+    pickup,
+    fire,
+    blaster,
+    missile,
+    cluster,
+    laser,
+};
+
 pub const Input = struct {
     left: bool = false,
     right: bool = false,
@@ -16,7 +33,13 @@ pub const Input = struct {
     shield: bool = false,
     teleport: bool = false,
 };
-pub const Point = struct { x: i32 = 0, y: i32 = 0, active: bool = false };
+
+pub const Point = struct {
+    x: i32 = 0,
+    y: i32 = 0,
+    active: bool = false,
+};
+
 pub const Alien = struct {
     x: i32 = 0,
     y: i32 = 0,
@@ -30,22 +53,62 @@ pub const Alien = struct {
     bullet: Point = .{},
     dodged: bool = false,
 };
-pub const Star = struct { x: i32, y: i32, speed: i32 };
-pub const Particle = struct { x: i32 = 0, y: i32 = 0, dx: i32 = 0, dy: i32 = 0 };
-pub const Missile = struct { shot: Point = .{}, target: usize = 0, level: i32 = 3 };
-pub const Cluster = struct { shot: Point = .{}, detonating: bool = false, diameter: i32 = 5, max_diameter: i32 = 100, armed: bool = false };
-pub const Laser = struct { shot: Point = .{}, length: i32 = 40 };
-pub const Pickup = enum { triple, spread, cluster_ammo, missile_ammo, laser_ammo, shield, missile_upgrade, laser_upgrade, cluster_upgrade };
+
+pub const Star = struct {
+    x: i32,
+    y: i32,
+    speed: i32,
+};
+
+pub const Particle = struct {
+    x: i32 = 0,
+    y: i32 = 0,
+    dx: i32 = 0,
+    dy: i32 = 0,
+};
+
+pub const Missile = struct {
+    shot: Point = .{},
+    target: usize = 0,
+    level: i32 = 3,
+};
+
+pub const Cluster = struct {
+    shot: Point = .{},
+    detonating: bool = false,
+    diameter: i32 = 5,
+    max_diameter: i32 = 100,
+    armed: bool = false,
+};
+
+pub const Laser = struct {
+    shot: Point = .{},
+    length: i32 = 40,
+};
+
+pub const Pickup = enum {
+    triple,
+    spread,
+    cluster_ammo,
+    missile_ammo,
+    laser_ammo,
+    shield,
+    missile_upgrade,
+    laser_upgrade,
+    cluster_upgrade,
+};
 
 pub const Game = struct {
     phase: Phase = .controls,
     tick: u64 = 0,
     random: u32 = 1,
+
     player_x: i32 = 160,
     lives: i32 = 3, // Spare ships, in addition to the current ship.
     score: u32 = 0,
     highscore: u32 = 0,
     level: u32 = 0,
+
     shield: i32 = 1000,
     shielding: bool = false,
     invincible: u32 = 100,
@@ -53,36 +116,47 @@ pub const Game = struct {
     teleport_frame: i32 = -1,
     teleport_out: bool = false,
     teleport_ready: bool = true,
+
     triple: bool = false,
     spread: bool = false,
     laser_ammo: u32 = 5,
     missile_ammo: u32 = 5,
     cluster_ammo: u32 = 5,
+
     bullets: [5]Point = @splat(.{}),
     aliens: [5]Alien = @splat(.{}),
     missile: Missile = .{},
     cluster: Cluster = .{},
     laser: Laser = .{},
     pickup: Point = .{},
+
     stars: [50]Star = undefined,
+
     // The original has two independent 20-fragment banks. Enemy explosions
     // share their bank: another kill replaces it instead of adding more debris.
     enemy_particles: [20]Particle = @splat(.{}),
     player_particles: [20]Particle = @splat(.{}),
+
     entry: i32 = 0,
     ceiling: i32 = 100,
     homing: i32 = 0,
     depth: i32 = 100,
     formation_kind: usize = 0,
+
     sound_on: bool = true,
     sounds: std.EnumSet(Sound) = .{},
+
     message: []const u8 = "",
     message_time: u32 = 0,
     game_over_delay: u32 = 0,
 
     pub fn init(seed: u32) Game {
         var g: Game = .{ .random = if (seed == 0) 1 else seed };
-        for (&g.stars) |*s| s.* = .{ .x = g.rand(400), .y = g.rand(350), .speed = g.rand(5) + 1 };
+        for (&g.stars) |*s| s.* = .{
+            .x = g.rand(400),
+            .y = g.rand(350),
+            .speed = g.rand(5) + 1,
+        };
         return g;
     }
 
@@ -127,6 +201,7 @@ pub const Game = struct {
         g.message = text;
         g.message_time = ticks;
     }
+
     fn sound(g: *Game, s: Sound) void {
         if (g.sound_on) g.sounds.insert(s);
     }
@@ -175,13 +250,16 @@ pub const Game = struct {
                 s.x = g.rand(400);
             }
         }
+
         if (g.phase == .title) return;
         if (g.phase == .game_over) {
             if (g.game_over_delay > 0) g.game_over_delay -= 1;
             return;
         }
+
         if (g.message_time > 0) g.message_time -= 1;
         if (g.invincible > 0) g.invincible -= 1;
+
         g.shielding = in.shield and g.shield > 0 and g.dying == 0;
         if (g.shielding) g.shield = @max(0, g.shield - 5);
         if (!in.teleport and g.teleport_frame < 0) g.teleport_ready = true;
@@ -191,7 +269,9 @@ pub const Game = struct {
             g.entry -= 5;
             for (&g.aliens) |*a| a.y += 5;
         }
+
         var all_dead = true;
+
         for (&g.aliens) |*a| {
             if (a.explosion > 0) {
                 // UpdateAlien advances the shared bank once per exploding alien.
@@ -230,19 +310,26 @@ pub const Game = struct {
             }
         }
         if (all_dead and !g.cluster.detonating) g.nextWave();
+
         for (&g.aliens) |*a| {
             if (!a.bullet.active) continue;
             a.bullet.y += 5;
             if (!a.dodged and g.dying == 0) {
                 const delta = g.player_x + 20 - a.bullet.x;
-                if (delta > g.homing) a.bullet.x += g.homing else if (delta < -g.homing) a.bullet.x -= g.homing;
+                if (delta > g.homing)
+                    a.bullet.x += g.homing
+                else if (delta < -g.homing)
+                    a.bullet.x -= g.homing;
             }
-            if (a.bullet.y > 295 and a.bullet.y <= 334 and a.bullet.x > g.player_x and a.bullet.x < g.player_x + 40) {
+            if (a.bullet.y > 295 and a.bullet.y <= 334 and
+                a.bullet.x > g.player_x and a.bullet.x < g.player_x + 40)
+            {
                 a.bullet.active = false;
                 if (!g.shielding and g.teleport_frame < 0 and g.invincible == 0) g.killPlayer();
             }
             if (a.bullet.y >= 345) a.bullet.active = false;
         }
+
         for (&g.bullets, 0..) |*b, i| {
             if (!b.active) continue;
             b.y -= 10;
@@ -265,28 +352,48 @@ pub const Game = struct {
                 break;
             };
         }
+
         if (g.laser.shot.active) {
             g.laser.shot.y -= 15;
-            for (&g.aliens, 0..) |*a, ai| if (alive(a) and g.laser.shot.x > a.x and g.laser.shot.x < a.x + 40 and g.laser.shot.y < a.y + 40 and g.laser.shot.y + g.laser.length > a.y) {
+            for (&g.aliens, 0..) |*a, ai| if (alive(a) and
+                g.laser.shot.x > a.x and g.laser.shot.x < a.x + 40 and
+                g.laser.shot.y < a.y + 40 and g.laser.shot.y + g.laser.length > a.y)
+            {
                 g.explodeAlien(ai);
             };
             if (g.laser.shot.y + g.laser.length <= 9) g.laser.shot.active = false;
         }
+
         if (g.missile.shot.active) {
             const m = &g.missile;
             m.shot.y -= 12;
             const target = &g.aliens[m.target];
-            if (m.shot.x < target.x + 20) m.shot.x += m.level else if (m.shot.x > target.x + 20) m.shot.x -= 3;
-            for (&g.aliens, 0..) |*a, ai| if (alive(a) and overlap(m.shot.x, m.shot.y, 24, 10, a.x, a.y, 40, 40)) {
+            if (m.shot.x < target.x + 20)
+                m.shot.x += m.level
+            else if (m.shot.x > target.x + 20)
+                m.shot.x -= 3;
+            for (&g.aliens, 0..) |*a, ai| if (alive(a) and
+                overlap(m.shot.x, m.shot.y, 24, 10, a.x, a.y, 40, 40))
+            {
                 m.shot.active = false;
                 g.explodeAlien(ai);
             };
             if (m.shot.y <= 9) m.shot.active = false;
         }
+
         if (g.cluster.shot.active) {
             const cl = &g.cluster;
             if (cl.detonating) {
-                for (&g.aliens, 0..) |*a, ai| if (alive(a) and overlap(cl.shot.x - @divTrunc(cl.diameter, 2), cl.shot.y - @divTrunc(cl.diameter, 2), cl.diameter, cl.diameter, a.x, a.y, 40, 40)) {
+                for (&g.aliens, 0..) |*a, ai| if (alive(a) and overlap(
+                    cl.shot.x - @divTrunc(cl.diameter, 2),
+                    cl.shot.y - @divTrunc(cl.diameter, 2),
+                    cl.diameter,
+                    cl.diameter,
+                    a.x,
+                    a.y,
+                    40,
+                    40,
+                )) {
                     g.explodeAlien(ai);
                 };
                 cl.diameter += 5;
@@ -299,6 +406,7 @@ pub const Game = struct {
                 if (cl.shot.y <= 9) cl.shot.active = false;
             }
         }
+
         if (g.pickup.active) {
             g.pickup.y += 6;
             if (overlap(g.player_x, 295, 40, 40, g.pickup.x, g.pickup.y, 20, 20) and g.dying == 0) {
@@ -307,6 +415,7 @@ pub const Game = struct {
             }
             if (g.pickup.y >= 351) g.pickup.active = false;
         }
+
         if (g.dying > 0) {
             for (&g.player_particles) |*p| {
                 p.x += p.dx;
@@ -323,6 +432,7 @@ pub const Game = struct {
             }
             return;
         }
+
         if (g.teleport_frame >= 0) {
             if (g.teleport_out) {
                 g.teleport_frame += 1;
@@ -337,13 +447,16 @@ pub const Game = struct {
         }
         if (in.left and g.player_x >= 10) g.player_x -= 10;
         if (in.right and g.player_x <= 349) g.player_x += 10;
+
         if (!in.shield) {
             if (in.blaster and !g.bullets[0].active) g.fireBlaster();
+
             if (in.laser and !g.laser.shot.active and g.laser_ammo > 0) {
                 g.laser_ammo -= 1;
                 g.laser.shot = .{ .x = g.player_x + 20, .y = 295, .active = true };
                 g.sound(.laser);
             }
+
             if (in.missile and !g.missile.shot.active and g.missile_ammo > 0) {
                 g.missile_ammo -= 1;
                 g.missile.shot = .{ .x = g.player_x + 18, .y = 289, .active = true };
@@ -357,6 +470,7 @@ pub const Game = struct {
                 };
                 g.sound(.missile);
             }
+
             if (in.cluster) {
                 if (!g.cluster.shot.active and g.cluster_ammo > 0) {
                     g.cluster_ammo -= 1;
@@ -371,6 +485,7 @@ pub const Game = struct {
                 }
             }
         }
+
         if (in.teleport and g.teleport_ready and g.teleport_frame < 0) {
             g.teleport_frame = 0;
             g.teleport_out = true;
@@ -404,10 +519,12 @@ pub const Game = struct {
             g.bullets[1] = .{ .x = g.player_x, .y = 300, .active = true };
             g.bullets[2] = .{ .x = g.player_x + 39, .y = 300, .active = true };
         }
+
         if (g.spread) {
             g.bullets[3] = .{ .x = g.player_x - 5, .y = 305, .active = true };
             g.bullets[4] = .{ .x = g.player_x + 44, .y = 305, .active = true };
         }
+
         g.sound(.blaster);
     }
 
@@ -415,6 +532,7 @@ pub const Game = struct {
         if (g.dying > 0) return;
         g.dying = 50;
         g.sound(.explosion);
+
         for (&g.player_particles) |*p| p.* = .{
             .x = g.player_x + 20,
             .y = 315,
@@ -431,11 +549,13 @@ pub const Game = struct {
         g.score +|= @intCast(20 + 2 * a.sx);
         g.highscore = @max(g.highscore, g.score);
         g.sound(.explosion);
+
         var last = true;
         for (g.aliens) |other| if (!other.dead and other.explosion == 0) {
             last = false;
         };
         if (last) g.pickup = .{ .x = a.x + 10, .y = a.y + 20, .active = true };
+
         for (&g.enemy_particles) |*p| p.* = .{
             .x = a.x + 20,
             .y = a.y + 20,
@@ -449,8 +569,24 @@ pub const Game = struct {
             g.collect(if (g.triple) .spread else .triple);
             return;
         }
+
         const n = g.rand(100);
-        g.collect(if (n < 20) .cluster_ammo else if (n < 40) .missile_ammo else if (n < 60) .laser_ammo else if (n < 80) .shield else if (n < 87) .missile_upgrade else if (n < 94) .laser_upgrade else .cluster_upgrade);
+        g.collect(
+            if (n < 20)
+                .cluster_ammo
+            else if (n < 40)
+                .missile_ammo
+            else if (n < 60)
+                .laser_ammo
+            else if (n < 80)
+                .shield
+            else if (n < 87)
+                .missile_upgrade
+            else if (n < 94)
+                .laser_upgrade
+            else
+                .cluster_upgrade,
+        );
     }
 
     pub fn collect(g: *Game, pickup: Pickup) void {
@@ -493,6 +629,7 @@ pub const Game = struct {
                 break :blk "Picked Up Cluster Bomb Upgrade";
             },
         };
+
         g.msg(text, 50);
         g.sound(.pickup);
     }
@@ -501,9 +638,11 @@ pub const Game = struct {
 fn alive(a: *const Alien) bool {
     return !a.dead and a.explosion == 0;
 }
+
 fn inside(x: i32, y: i32, bx: i32, by: i32, w: i32, h: i32) bool {
     return x > bx and x < bx + w and y > by and y < by + h;
 }
+
 fn overlap(x: i32, y: i32, w: i32, h: i32, bx: i32, by: i32, bw: i32, bh: i32) bool {
     return x < bx + bw and x + w > bx and y < by + bh and y + h > by;
 }
