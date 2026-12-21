@@ -1,7 +1,7 @@
 const std = @import("std");
 const c = @import("c");
 const data = @import("data");
-const sim = @import("game.zig");
+const sim = @import("game");
 // The original 400x350 drawing surface sits five pixels inside its border.
 const origin: f32 = 88;
 const origin_y: f32 = 5;

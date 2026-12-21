@@ -1,10 +1,10 @@
 //! Deterministic screenshots and pixel assertions for the recovered draw rules.
 const std = @import("std");
 const c = @import("c");
-const sim = @import("game.zig");
-const draw = @import("draw.zig");
+const sim = @import("game");
+const draw = @import("draw");
 
-pub fn main() !void {
+test "weapon, shield and debris rendering follow recovered draw rules" {
     if (!c.SDL_Init(0)) return error.SdlError;
     defer c.SDL_Quit();
     if (!c.SDL_CreateDirectory("zig-out/test-artifacts")) return error.SdlError;

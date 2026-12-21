@@ -1,6 +1,6 @@
 const c = @import("c");
 const data = @import("data");
-const sim = @import("game.zig");
+const sim = @import("game");
 
 pub const Audio = struct {
     device: c.SDL_AudioDeviceID = 0,

@@ -29,6 +29,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 SDL is distributed under its zlib license, included in the pinned dependency.
+The bundled `web_assets/coi-serviceworker.js` is coi-serviceworker v0.1.7,
+copyright Guido Zuidhof and contributors, under the MIT License reproduced above.
 The port's text atlas uses the original build's Liberation Sans 2.00.1 face
 (`assets/LiberationSans.ttf`), copyright 2010 Google Corporation and 2012 Red Hat,
 Inc., under the SIL Open Font License 1.1. Its notice is in

@@ -2,7 +2,7 @@
 // © 2024 Carl Åstholm. SPDX-License-Identifier: MIT
 const std = @import("std");
 const c = @import("c");
-const sim = @import("game.zig");
+const sim = @import("game");
 const draw = @import("draw.zig");
 const mixer = @import("audio.zig");
 const allocator = std.heap.c_allocator;
@@ -37,7 +37,7 @@ fn sdlAppInit(state: *?*anyopaque, _: [][*:0]u8) !c.SDL_AppResult {
     a.* = .{};
     state.* = a;
     a.game = sim.Game.init(@truncate(c.SDL_GetPerformanceCounter()));
-    a.window = c.SDL_CreateWindow("Alien Invasion Resurrected — Zig / SDL3", 960, 600, c.SDL_WINDOW_RESIZABLE) orelse return error.SdlError;
+    a.window = c.SDL_CreateWindow("Alien Invasion Resurrected", 960, 600, c.SDL_WINDOW_RESIZABLE) orelse return error.SdlError;
     a.renderer = c.SDL_CreateRenderer(a.window, null) orelse return error.SdlError;
     if (!c.SDL_SetRenderLogicalPresentation(a.renderer, 576, 360, c.SDL_LOGICAL_PRESENTATION_LETTERBOX)) return error.SdlError;
     _ = c.SDL_SetRenderVSync(a.renderer, 1);

@@ -9,12 +9,11 @@ const emsdk_version = "7.0.5";
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
-    const tests = b.addTest(.{ .root_module = b.createModule(.{
+    const game_mod = b.createModule(.{
         .root_source_file = b.path("src/game.zig"),
         .target = target,
         .optimize = optimize,
-    }) });
-    b.step("test", "Test the recovered game rules").dependOn(&b.addRunArtifact(tests).step);
+    });
     const emsdk = b.dependency("emsdk", .{});
 
     const install_sdk = sdkCommand(b, emsdk);
@@ -24,7 +23,7 @@ pub fn build(b: *std.Build) void {
     activate_sdk.step.dependOn(&install_sdk.step);
     b.step("install-emsdk", "Install Emscripten " ++ emsdk_version).dependOn(&activate_sdk.step);
 
-    if (target.result.os.tag == .emscripten) return buildWeb(b, emsdk, target, optimize);
+    if (target.result.os.tag == .emscripten) return buildWeb(b, emsdk, target, optimize, game_mod);
 
     const app_mod = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
@@ -32,6 +31,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .link_libc = true,
     });
+    app_mod.addImport("game", game_mod);
     addAssets(b, app_mod);
     const app_exe = b.addExecutable(.{
         .name = "alien-invasion",
@@ -62,19 +62,30 @@ pub fn build(b: *std.Build) void {
     const c_mod = translator.createModule();
     app_mod.addImport("c", c_mod);
 
-    const probe_mod = b.createModule(.{
-        .root_source_file = b.path("src/presentation_probe.zig"),
+    const draw_mod = b.createModule(.{
+        .root_source_file = b.path("src/draw.zig"),
         .target = target,
         .optimize = optimize,
         .link_libc = true,
     });
-    addAssets(b, probe_mod);
-    probe_mod.addImport("c", c_mod);
-    probe_mod.linkLibrary(sdl_lib);
-    const probe = b.addExecutable(.{ .name = "presentation-probe", .root_module = probe_mod, .use_llvm = true, .use_lld = true });
-    const run_probe = b.addRunArtifact(probe);
-    run_probe.setCwd(b.path("."));
-    b.step("test-render", "Check weapon and shield rendering against recovered draw rules").dependOn(&run_probe.step);
+    addAssets(b, draw_mod);
+    draw_mod.addImport("game", game_mod);
+    draw_mod.addImport("c", c_mod);
+
+    const test_mod = b.createModule(.{
+        .root_source_file = b.path("tests/root.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    test_mod.addImport("game", game_mod);
+    test_mod.addImport("draw", draw_mod);
+    test_mod.addImport("c", c_mod);
+    test_mod.linkLibrary(sdl_lib);
+    const tests = b.addTest(.{ .root_module = test_mod, .use_llvm = true, .use_lld = true });
+    const run_tests = b.addRunArtifact(tests);
+    run_tests.setCwd(b.path("."));
+    b.step("test", "Run simulation and rendering regression tests").dependOn(&run_tests.step);
 
     b.installArtifact(app_exe);
 
@@ -86,7 +97,7 @@ pub fn build(b: *std.Build) void {
     run.dependOn(&run_app.step);
 }
 
-fn buildWeb(b: *std.Build, emsdk: *std.Build.Dependency, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode) void {
+fn buildWeb(b: *std.Build, emsdk: *std.Build.Dependency, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, game_mod: *std.Build.Module) void {
     const system_include_path = b.option(
         std.Build.LazyPath,
         "system_include_path",
@@ -100,6 +111,7 @@ fn buildWeb(b: *std.Build, emsdk: *std.Build.Dependency, target: std.Build.Resol
         .optimize = optimize,
         .link_libc = true,
     });
+    app_mod.addImport("game", game_mod);
     addAssets(b, app_mod);
     const app_lib = b.addLibrary(.{
         .linkage = .static,
@@ -179,7 +191,7 @@ fn buildWeb(b: *std.Build, emsdk: *std.Build.Dependency, target: std.Build.Resol
     }
 
     run_emcc.addArgs(&.{ "-sALLOW_MEMORY_GROWTH=1", "-sSTACK_SIZE=1048576" });
-    run_emcc.addPrefixedFileArg("--shell-file=", b.path("web_assets/shell_minimal.html"));
+    run_emcc.addPrefixedFileArg("--shell-file=", b.path("web_assets/shell.html"));
 
     // Configure log output.
     run_emcc.addArg("--pre-js");
@@ -195,12 +207,13 @@ fn buildWeb(b: *std.Build, emsdk: *std.Build.Dependency, target: std.Build.Resol
 
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{
         .source_dir = app_html.dirname(),
-        .install_dir = .{ .custom = "www" },
+        .install_dir = .{ .custom = "web" },
         .install_subdir = "",
     }).step);
+    b.installFile("web_assets/coi-serviceworker.js", "web/coi-serviceworker.js");
 
     const run_app = b.addRunFile(emTool(b, emsdk, "emrun"));
-    run_app.addFileArg(.{ .relative = .{ .base = .install_prefix, .sub_path = "www/index.html" } });
+    run_app.addFileArg(.{ .relative = .{ .base = .install_prefix, .sub_path = "web/index.html" } });
     run_app.addPassthruArgs();
     run_app.step.dependOn(b.getInstallStep());
     b.step("run", "Run the app in a browser").dependOn(&run_app.step);
