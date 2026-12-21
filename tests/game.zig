@@ -48,6 +48,84 @@ test "pause freezes simulation and resumes" {
     try std.testing.expect(g.bullets[0].active);
 }
 
+test "wave entry matches JavaScript movement and delays firing until entry finishes" {
+    var g = Game.init(1);
+    g.phase = .playing;
+    g.ceiling = 150;
+    g.entry = 60;
+    g.invincible = 10000;
+    for (&g.aliens, 0..) |*alien, i| {
+        const n: i32 = @intCast(i);
+        alien.* = .{
+            .x = 310 - n * 30,
+            .y = 80 - n * 30,
+            .sx = 6,
+            .sy = 3,
+        };
+    }
+
+    g.step(.{});
+
+    try std.testing.expectEqual(@as(i32, 55), g.entry);
+    for (g.aliens, 0..) |alien, i| {
+        const n: i32 = @intCast(i);
+        try std.testing.expectEqual(@as(i32, 316) - n * 30, alien.x);
+        try std.testing.expectEqual(@as(i32, 88) - n * 30, alien.y);
+        try std.testing.expect(!alien.bullet.active);
+    }
+
+    for (0..10) |_| {
+        g.step(.{});
+        for (g.aliens) |alien| try std.testing.expect(!alien.bullet.active);
+    }
+    g.step(.{});
+
+    // Coordinates from engine.js updateAliens() after the same twelve updates.
+    const expected = [_][2]i32{
+        .{ 320, 151 },
+        .{ 352, 146 },
+        .{ 322, 116 },
+        .{ 292, 86 },
+        .{ 262, 56 },
+    };
+    try std.testing.expectEqual(@as(i32, 0), g.entry);
+    for (g.aliens, expected) |alien, point| {
+        try std.testing.expectEqual(point[0], alien.x);
+        try std.testing.expectEqual(point[1], alien.y);
+        try std.testing.expect(alien.bullet.active);
+    }
+}
+
+test "independent aliens bounce off every movement boundary during entry" {
+    var g = Game.init(1);
+    g.phase = .playing;
+    g.ceiling = 150;
+    g.entry = 20;
+    for (&g.aliens) |*alien| alien.dead = true;
+    g.aliens[0] = .{
+        .x = 10,
+        .y = -30,
+        .sx = 6,
+        .sy = 3,
+        .dx = -1,
+        .dy = -1,
+    };
+    g.aliens[1] = .{ .x = 351, .y = 149, .sx = 4, .sy = 2 };
+
+    g.step(.{});
+
+    try std.testing.expectEqual(@as(i32, 15), g.entry);
+    try std.testing.expectEqual(@as(i32, 17), g.aliens[0].x);
+    try std.testing.expectEqual(@as(i32, 53), g.aliens[0].y);
+    try std.testing.expectEqual(@as(i32, 1), g.aliens[0].dx);
+    try std.testing.expectEqual(@as(i32, 1), g.aliens[0].dy);
+    try std.testing.expectEqual(@as(i32, 346), g.aliens[1].x);
+    try std.testing.expectEqual(@as(i32, 148), g.aliens[1].y);
+    try std.testing.expectEqual(@as(i32, -1), g.aliens[1].dx);
+    try std.testing.expectEqual(@as(i32, -1), g.aliens[1].dy);
+    for (g.aliens) |alien| try std.testing.expect(!alien.bullet.active);
+}
+
 test "shield blocks weapons and teleport crosses the playfield" {
     var g = Game.init(42);
     g.start();

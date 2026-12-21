@@ -284,29 +284,30 @@ pub const Game = struct {
             }
             if (!a.dead) all_dead = false;
             if (a.dead or a.explosion > 0) continue;
-            if (g.entry <= 0) {
-                if (a.dx == 1 and a.x >= 351) {
-                    a.dx = -1;
-                    a.x = 350;
-                }
-                if (a.dx == -1 and a.x <= 10) {
-                    a.dx = 1;
-                    a.x = 11;
-                }
-                if (a.dy == 1 and a.y > g.ceiling) {
-                    a.dy = -1;
-                    a.y = g.ceiling;
-                }
-                if (a.dy == -1 and a.y <= 49) {
-                    a.dy = 1;
-                    a.y = 50;
-                }
-                a.x += a.sx * a.dx;
-                a.y += a.sy * a.dy;
-                if (!a.bullet.active) {
-                    a.bullet = .{ .x = a.x + 20, .y = a.y + 40, .active = true };
-                    a.dodged = false;
-                }
+
+            // Entry descent adds to normal movement and bounces, as in the JavaScript port.
+            if (a.dx == 1 and a.x >= 351) {
+                a.dx = -1;
+                a.x = 350;
+            }
+            if (a.dx == -1 and a.x <= 10) {
+                a.dx = 1;
+                a.x = 11;
+            }
+            if (a.dy == 1 and a.y > g.ceiling) {
+                a.dy = -1;
+                a.y = g.ceiling;
+            }
+            if (a.dy == -1 and a.y <= 49) {
+                a.dy = 1;
+                a.y = 50;
+            }
+            a.x += a.sx * a.dx;
+            a.y += a.sy * a.dy;
+
+            if (g.entry <= 0 and !a.bullet.active) {
+                a.bullet = .{ .x = a.x + 20, .y = a.y + 40, .active = true };
+                a.dodged = false;
             }
         }
         if (all_dead and !g.cluster.detonating) g.nextWave();
