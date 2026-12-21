@@ -2,8 +2,8 @@
 
 The original game is credited to **Ben Librojo**, and Alien Invasion Resurrected
 to **Don Grout / DG Software**. The supplied Unity build identifies version 1.1.
-Sprites, effects, the Earth image, and the controls screen in `assets/` were
-extracted from that build. Their original rights remain with their respective
+Sprites, effects, the Earth image, and the controls screen packed in `assets/`
+were extracted from that build. Their original rights remain with their respective
 owners. The supplied files contain no separate asset redistribution license;
 this reconstruction does not grant one.
 
@@ -31,8 +31,8 @@ SOFTWARE.
 SDL is distributed under its zlib license, included in the pinned dependency.
 The bundled `web_assets/coi-serviceworker.js` is coi-serviceworker v0.1.7,
 copyright Guido Zuidhof and contributors, under the MIT License reproduced above.
-The port's text atlas uses the original build's Liberation Sans 2.00.1 face
-(`assets/LiberationSans.ttf`), copyright 2010 Google Corporation and 2012 Red Hat,
-Inc., under the SIL Open Font License 1.1. Its notice is in
+The port's text atlas was generated from the original build's Liberation Sans
+2.00.1 face, copyright 2010 Google Corporation and 2012 Red Hat, Inc., under the
+SIL Open Font License 1.1. Its notice is in
 `assets/FONT-LICENSE.txt`. The original Unity engine and WebGL loader are not
 linked into the port.
